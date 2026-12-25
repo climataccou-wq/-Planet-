@@ -1,27 +1,36 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
+
       - name: Unzip
         run: |
           zip=$(ls -t ./*.zip | head -n 1)
           unzip -o "$zip" -d mod
           dir=$(dirname "$(find mod -name build.gradle | head -n 1)")
           echo "MOD_DIR=$dir" >> "$GITHUB_ENV"
+
       - name: Build
-        run: gradle build --no-daemon --stacktrace
         working-directory: ${{ env.MOD_DIR }}
+        run: gradle build --no-daemon --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
           name: spacesky-jar
           path: ${{ env.MOD_DIR }}/build/libs/*.jar
+          if-no-files-found: error
